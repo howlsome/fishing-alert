@@ -1,40 +1,18 @@
--- Fishing Alert: find fishing lures in your bags by reading item tooltips,
--- so it works with Forever's own item IDs without a hard-coded list.
--- Only items applied to the fishing pole count; buff food that raises
--- Fishing skill is ignored.
+-- Fishing Alert: find fishing lures in your bags.
+-- WoW Forever has exactly six fishing lures, so only these item IDs count.
+-- Anything else (buff food that raises Fishing skill, for example) is ignored.
 local ADDON, ns = ...
 ns.Lures = {}
 
-local cache = {} -- itemID -> bonus number, or false if not a lure
-
-local function lureBonus(bag, slot, itemID)
-	if cache[itemID] ~= nil then return cache[itemID] end
-	local data = C_TooltipInfo and C_TooltipInfo.GetBagItem(bag, slot)
-	if not data or not data.lines then return false end
-	-- A real lure's tooltip reads "Use: When applied to your fishing pole,
-	-- increases Fishing by N for 10 min." Buff food also mentions Fishing
-	-- ("...become well fed and increase your Fishing skill by 10..."), so only
-	-- count a Use line that applies to the fishing pole, and never anything
-	-- you eat or drink.
-	local bonus = false
-	for _, line in ipairs(data.lines) do
-		local text = line.leftText
-		if type(text) == "string" then
-			local lower = text:lower()
-			if lower:find("well fed", 1, true) or lower:find("eating", 1, true)
-				or lower:find("drinking", 1, true) then
-				bonus = false
-				break
-			end
-			if not bonus and lower:find("^use:") and lower:find("fishing pole", 1, true) then
-				local n = lower:match("fishing by (%d+)") or lower:match("by (%d+)") or lower:match("%+(%d+)")
-				if n then bonus = tonumber(n) end
-			end
-		end
-	end
-	cache[itemID] = bonus
-	return bonus
-end
+-- itemID -> Fishing skill bonus
+local LURES = {
+	[6529] = 25,  -- Shiny Bauble
+	[6530] = 50,  -- Nightcrawlers
+	[6811] = 50,  -- Aquadynamic Fish Lens
+	[6532] = 75,  -- Bright Baubles
+	[7307] = 75,  -- Flesh Eating Worm
+	[6533] = 100, -- Aquadynamic Fish Attractor
+}
 
 -- Returns lures sorted best first: { itemID, name, icon, count, bonus }
 function ns.Lures.Scan()
@@ -43,7 +21,7 @@ function ns.Lures.Scan()
 		for slot = 1, C_Container.GetContainerNumSlots(bag) do
 			local info = C_Container.GetContainerItemInfo(bag, slot)
 			if info and info.itemID then
-				local bonus = lureBonus(bag, slot, info.itemID)
+				local bonus = LURES[info.itemID]
 				if bonus then
 					local entry = byID[info.itemID]
 					if entry then

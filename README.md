@@ -22,7 +22,7 @@ While a fishing pole is equipped, **F** (or **Space**, if you prefer) casts, and
 ### Lures without the fuss
 - If your pole has no lure on, the fishing key applies your best lure first, then casts on the next press.
 - **Shift + your fishing key** opens a lure picker showing every lure in your bags with its bonus. Click one, or use the arrow keys and your fishing key.
-- Lures are found by reading their tooltips, so new lures work without an update.
+- Only the six real fishing lures are used: Shiny Bauble, Nightcrawlers, Aquadynamic Fish Lens, Bright Baubles, Flesh Eating Worm and Aquadynamic Fish Attractor. Buff food that raises Fishing skill is never treated as a lure.
 
 ### Gamepad support
 If you play with a controller, Fishing Alert can use a pad button as your fishing button and another to open the lure picker. In the picker, the D-pad chooses a lure, your fishing button applies it, and B closes it.
