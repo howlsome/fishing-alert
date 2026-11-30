@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: buff food that raises Fishing skill was treated as a lure. Only the six fishing lures (Shiny Bauble, Nightcrawlers, Aquadynamic Fish Lens, Bright Baubles, Flesh Eating Worm, Aquadynamic Fish Attractor) are used now.
+
 ## v0.5.0
 
 First public release.
