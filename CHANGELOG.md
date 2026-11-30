@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: buff food that raises Fishing skill was treated as a lure. Only real fishing lures (items applied to your fishing pole) are used now.
+
 ## v0.5.0
 
 First public release.
