@@ -220,13 +220,21 @@ local function build()
 	widgets[#widgets + 1] = checkbox("Soft-target the bobber and show its name while my pole is equipped",
 		function() return ns.db.bobberIcon end, function(v) ns.db.bobberIcon = v; ns.Keys.Update() end)
 	note("Uses the game's own soft-target settings. Your originals come back when you unequip the pole.")
-	widgets[#widgets + 1] = checkbox("Show a big pulsing marker above the bobber while my line is out",
+	widgets[#widgets + 1] = checkbox("Show the fishing-hook icon above the bobber while my line is out",
 		function() return ns.db.bobberMarker end, function(v) ns.db.bobberMarker = v; ns.Marker.Refresh() end)
+	widgets[#widgets + 1] = checkbox("Draw a box around the bobber while my line is out",
+		function() return ns.db.bobberBox end, function(v) ns.db.bobberBox = v; ns.Marker.Refresh() end)
+	note("With both on, the icon sits on top of the box and they share one border, like one tall box.")
+	widgets[#widgets + 1] = checkbox("Pulse the icon and box",
+		function() return ns.db.markerPulse end, function(v) ns.db.markerPulse = v; ns.Marker.Apply() end)
 	widgets[#widgets + 1] = checkbox("Hide the \"Fishing Bobber\" text above the bobber",
 		function() return ns.db.hideBobberName end, function(v) ns.db.hideBobberName = v; ns.Marker.Refresh() end)
-	widgets[#widgets + 1] = slider("Marker size", 24, 128, 4,
+	widgets[#widgets + 1] = slider("Size", 24, 160, 4,
 		function() return ns.db.markerSize end, function(v) ns.db.markerSize = v; ns.Marker.Apply() end)
-	widgets[#widgets + 1] = swatch("Marker colour", "marker",
+	widgets[#widgets + 1] = slider("Box position (up/down)", -120, 60, 4,
+		function() return ns.db.boxOffset end, function(v) ns.db.boxOffset = v; ns.Marker.Apply() end)
+	note("Easiest while fishing: type /fa box up, down, bigger or smaller to line it up by eye.")
+	widgets[#widgets + 1] = swatch("Colour", "marker",
 		function() ns.Marker.Preview() end, function() ns.Marker.Apply() end)
 	widgets[#widgets + 1] = checkbox("Show Fishing Alert's own countdown bar (off if you already have a cast bar)",
 		function() return ns.db.showBar end, function(v) ns.db.showBar = v; if not v then ns.Bar.Stop() end end)
