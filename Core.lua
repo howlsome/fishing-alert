@@ -9,6 +9,9 @@ ns.defaults = {
 	bobberIcon = true,
 	bobberMarker = true,
 	markerSize = 56,
+	markerPulse = true,
+	bobberBox = true,  -- empty box drawn around the bobber itself (same size as the icon)
+	boxOffset = -10,   -- box centre, relative to the bottom of the bobber's nameplate
 	hideBobberName = false,
 	showBar = false, -- most players already have a cast bar
 	debug = false,
@@ -100,6 +103,11 @@ f:SetScript("OnEvent", function(_, event, ...)
 			if (ns.db.schema or 0) < 1 then
 				ns.db.sessions = nil
 				ns.db.schema = 1
+			end
+			-- test builds had a separate box size; the box now shares the icon's size
+			if ns.db.boxSize then
+				ns.db.markerSize = math.min(160, ns.db.boxSize)
+				ns.db.boxSize = nil
 			end
 			-- only gamepad buttons belong in the pad slots (0.3.0 could save keyboard keys)
 			for _, field in ipairs({ "padButton", "padPicker" }) do
@@ -193,6 +201,18 @@ SlashCmdList.FISHINGALERT = function(msg)
 		end
 	elseif cmd == "flash" then
 		ns.Flash(3, ns.db.colours.test)
+	elseif cmd == "box" then
+		-- Nudge the bobber box while fishing, so you can line it up by eye.
+		local d = ns.db
+		if arg == "up" then d.boxOffset = math.min(60, d.boxOffset + 4)
+		elseif arg == "down" then d.boxOffset = math.max(-120, d.boxOffset - 4)
+		elseif arg == "bigger" then d.markerSize = math.min(160, d.markerSize + 8)
+		elseif arg == "smaller" then d.markerSize = math.max(24, d.markerSize - 8)
+		elseif arg == "on" or arg == "off" then d.bobberBox = (arg == "on"); ns.Marker.Refresh()
+		elseif arg ~= "" then ns.say("Usage: /fa box up|down|bigger|smaller|on|off") return end
+		ns.Marker.Apply()
+		ns.Settings.Refresh()
+		ns.say(string.format("Bobber box: %s, size %d, position %d.", d.bobberBox and "on" or "off", d.markerSize, d.boxOffset))
 	elseif cmd == "debug" then
 		ns.SetDebug(not ns.db.debug)
 	elseif cmd == "log" then
@@ -213,6 +233,7 @@ SlashCmdList.FISHINGALERT = function(msg)
 		ns.say("/fa lures - list lures found in your bags")
 		ns.say("/fa key f|space - choose your fishing key")
 		ns.say("/fa test - preview the alert flashes")
+		ns.say("/fa box up|down|bigger|smaller|on|off - line up the box around the bobber")
 		ns.say("/fa status - show current settings")
 		ns.say("/fa debug - toggle event and sound logging while fishing")
 		ns.say("/fa log, /fa clear - show or clear the debug log")

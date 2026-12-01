@@ -9,6 +9,9 @@ Fishing in WoW is built around sound. You cast, wait, and listen for the splash 
 ### A big marker above your bobber
 While your line is out, a large fishing-hook icon with a coloured border and an arrow pulses above the bobber and follows it on screen. You choose its size (24 to 128 pixels) and colour. Optionally, the small "Fishing Bobber" text is hidden so the marker is the only thing above the water.
 
+### A box around the bobber
+An empty, see-through box frames the bobber itself and follows it on screen, so you always know exactly where to watch for the dip. The icon sits right on top of it at the same width, sharing one border, so the two read as one tall box that pulses together. Line it up once while fishing with `/fa box up`, `/fa box down`, `/fa box bigger` and `/fa box smaller` (or the sliders in settings); it remembers where you put it. The icon, the box and the pulse can each be turned off.
+
 ### Screen-edge flashes for things you'd otherwise only hear
 The edges of your screen flash, in colours you choose, when:
 
@@ -31,7 +34,7 @@ The Gamepad settings only appear when the game's **Enable Gamepad** option is on
 
 ## What it can't do, and why
 
-**Fishing Alert cannot flash at the exact moment a fish bites.** No addon can. The game doesn't tell addons when a fish bites. The bite is only signalled by the splash sound and the bobber's movement, and Blizzard keeps both out of reach of addon code. We tested this thoroughly: no game event fires at the bite, and the splash sound is never visible to addons.
+**Fishing Alert cannot flash at the exact moment a fish bites.** No addon can. The game doesn't tell addons when a fish bites. The bite is only signalled by the splash sound and the bobber's movement, and Blizzard keeps both out of reach of addon code. We tested this thoroughly: no game event fires at the bite, the splash sound is never visible to addons, and the game refuses to tell addons where the bobber is on screen, so its dip can't be measured either.
 
 That's why Fishing Alert focuses on making the bobber impossible to lose sight of, so you can watch it dip, and on telling you visually about everything else that normally comes through sound.
 
@@ -44,7 +47,8 @@ Open them with **`/fa`**, or go to **Options > AddOns > Fishing Alert**.
 - Fishing key: F or Space
 - Gamepad fishing button and lure picker button (when a controller is connected)
 - Auto-apply best lure
-- Bobber marker: on/off, size, colour, hide the "Fishing Bobber" text
+- Bobber icon and box: each on/off, pulse on/off, one shared size, colour, box position
+- Hide the "Fishing Bobber" text
 - Optional countdown bar, if you don't already have a cast bar
 - Flash colours, with a preview for each
 

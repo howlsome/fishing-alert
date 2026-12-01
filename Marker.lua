@@ -1,82 +1,157 @@
--- Fishing Alert: a big pulsing marker above the bobber.
+-- Fishing Alert: a big pulsing marker above the bobber, and a box around it.
 -- The game gives the soft-interact target (the bobber) a nameplate when
 -- SoftTargetNameplateInteract is on (set in Icon.lua). We pin our marker to
 -- that nameplate so it follows the bobber on screen.
 local ADDON, ns = ...
 ns.Marker = {}
 
-local marker = CreateFrame("Frame", "FishingAlertMarker", UIParent)
-marker:SetSize(56, 56)
-marker:SetFrameStrata("HIGH")
-marker:Hide()
+-- Everything we draw lives in one group, so it pulses as one.
+local group = CreateFrame("Frame", "FishingAlertMarkerGroup", UIParent)
+group:SetAllPoints(UIParent)
+group:SetFrameStrata("HIGH")
+group:Hide()
 
+-- The fishing-hook icon on a dark backing, which keeps it readable on bright water.
+local marker = CreateFrame("Frame", "FishingAlertMarker", group)
+marker:SetSize(56, 56)
 local icon = marker:CreateTexture(nil, "ARTWORK")
 icon:SetAllPoints()
 icon:SetTexture("Interface\\Cursor\\Fishing") -- the fishing hook mouse cursor
-
--- Solid border just outside the icon, in the marker colour. A dark backing
--- behind the icon keeps the hook readable against bright water.
 local backing = marker:CreateTexture(nil, "BACKGROUND")
 backing:SetAllPoints()
 backing:SetColorTexture(0, 0, 0, 0.55)
 
-local border = {}
-for i = 1, 4 do border[i] = marker:CreateTexture(nil, "OVERLAY") end
-local function layoutBorder(thick)
-	local top, bottom, left, right = border[1], border[2], border[3], border[4]
-	for _, t in ipairs(border) do t:ClearAllPoints() end
-	top:SetPoint("BOTTOMLEFT", marker, "TOPLEFT", -thick, 0)
-	top:SetPoint("BOTTOMRIGHT", marker, "TOPRIGHT", thick, 0)
-	top:SetHeight(thick)
-	bottom:SetPoint("TOPLEFT", marker, "BOTTOMLEFT", -thick, 0)
-	bottom:SetPoint("TOPRIGHT", marker, "BOTTOMRIGHT", thick, 0)
-	bottom:SetHeight(thick)
-	left:SetPoint("TOPRIGHT", marker, "TOPLEFT", 0, 0)
-	left:SetPoint("BOTTOMRIGHT", marker, "BOTTOMLEFT", 0, 0)
-	left:SetWidth(thick)
-	right:SetPoint("TOPLEFT", marker, "TOPRIGHT", 0, 0)
-	right:SetPoint("BOTTOMLEFT", marker, "BOTTOMRIGHT", 0, 0)
-	right:SetWidth(thick)
-end
+-- An empty, see-through box around the bobber itself, so you can watch it dip.
+-- It sits a little below the bobber's nameplate (position set by the player).
+local box = CreateFrame("Frame", "FishingAlertBox", group)
+box:SetSize(56, 56)
 
+-- Shown only when the box is off: points down from the icon at the bobber.
 local arrow = marker:CreateTexture(nil, "OVERLAY")
 arrow:SetPoint("TOP", marker, "BOTTOM", 0, -2)
 arrow:SetTexture("Interface\\Minimap\\MinimapArrow")
-arrow:SetRotation(math.pi) -- point down at the bobber
+arrow:SetRotation(math.pi)
 
-local pulse = marker:CreateAnimationGroup()
+-- One border around whatever is showing: the icon, the box, or both stacked
+-- into one tall box (icon on top, bobber window underneath). A thin dark
+-- outline keeps it visible against bright water.
+local ring = CreateFrame("Frame", nil, group)
+local function newEdges(layer)
+	local t = {}
+	for i = 1, 4 do t[i] = ring:CreateTexture(nil, layer) end
+	return t
+end
+-- Edges sit just outside the ring; `inset` lets them reach that far inside too.
+local function layoutEdges(edges, thick, inset)
+	local top, bottom, left, right = edges[1], edges[2], edges[3], edges[4]
+	for _, t in ipairs(edges) do t:ClearAllPoints() end
+	top:SetPoint("BOTTOMLEFT", ring, "TOPLEFT", -thick, -inset)
+	top:SetPoint("BOTTOMRIGHT", ring, "TOPRIGHT", thick, -inset)
+	top:SetHeight(thick + inset)
+	bottom:SetPoint("TOPLEFT", ring, "BOTTOMLEFT", -thick, inset)
+	bottom:SetPoint("TOPRIGHT", ring, "BOTTOMRIGHT", thick, inset)
+	bottom:SetHeight(thick + inset)
+	left:SetPoint("TOPRIGHT", ring, "TOPLEFT", inset, 0)
+	left:SetPoint("BOTTOMRIGHT", ring, "BOTTOMLEFT", inset, 0)
+	left:SetWidth(thick + inset)
+	right:SetPoint("TOPLEFT", ring, "TOPRIGHT", -inset, 0)
+	right:SetPoint("BOTTOMLEFT", ring, "BOTTOMRIGHT", -inset, 0)
+	right:SetWidth(thick + inset)
+end
+local function colourEdges(edges, r, g, b, a)
+	for _, t in ipairs(edges) do t:SetColorTexture(r, g, b, a or 1) end
+end
+local outline = newEdges("BORDER")
+local border = newEdges("OVERLAY")
+
+local pulse = group:CreateAnimationGroup()
 local fade = pulse:CreateAnimation("Alpha")
 fade:SetFromAlpha(1); fade:SetToAlpha(0.45); fade:SetDuration(0.6)
 pulse:SetLooping("BOUNCE")
 
-local attachedTo
+local attachedTo, previewing
 
--- Size and colour come from settings.
+local function hideAll()
+	group:Hide(); pulse:Stop()
+end
+
+local function updatePulse()
+	if group:IsShown() and ns.db.markerPulse ~= false then
+		if not pulse:IsPlaying() then pulse:Play() end
+	else
+		pulse:Stop()
+	end
+end
+
+-- Position everything. `plate` is the bobber's nameplate, or nil for the
+-- settings preview in the middle of the screen. Returns false if the game
+-- wouldn't let us pin to the nameplate.
+local function layout(plate)
+	local d = ns.db
+	local showIcon, showBox = d.bobberMarker, d.bobberBox
+	if not (showIcon or showBox) and not plate then showIcon = true end -- preview always shows something
+	marker:ClearAllPoints(); box:ClearAllPoints(); ring:ClearAllPoints()
+	local ok = true
+	if showBox then
+		if plate then
+			ok = pcall(box.SetPoint, box, "CENTER", plate, "BOTTOM", 0, d.boxOffset or -10)
+		else
+			box:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+		end
+		marker:SetPoint("BOTTOM", box, "TOP", 0, 0) -- stacked: one tall box
+	elseif plate then
+		ok = pcall(marker.SetPoint, marker, "BOTTOM", plate, "TOP", 0, 4)
+	else
+		marker:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
+	end
+	if showIcon and showBox then
+		ring:SetPoint("TOPLEFT", marker, "TOPLEFT")
+		ring:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT")
+	elseif showIcon then
+		ring:SetAllPoints(marker)
+	else
+		ring:SetAllPoints(box)
+	end
+	marker:SetShown(showIcon)
+	box:SetShown(showBox)
+	arrow:SetShown(showIcon and not showBox)
+	return ok
+end
+
+-- Size, colour, position and pulse come from settings. The icon and the box
+-- share one size, so stacked together they read as a single box.
 function ns.Marker.Apply()
 	if not ns.db then return end
 	local size = ns.db.markerSize or 56
 	marker:SetSize(size, size)
+	box:SetSize(size, size)
 	arrow:SetSize(size * 0.55, size * 0.55)
-	layoutBorder(math.max(2, math.floor(size * 0.07 + 0.5)))
+	local thick = math.max(2, math.floor(size * 0.06 + 0.5))
+	layoutEdges(border, thick, 0)
+	layoutEdges(outline, thick + 1, 1)
 	local c = ns.db.colours.marker
-	for _, t in ipairs(border) do t:SetColorTexture(c.r, c.g, c.b, 1) end
+	colourEdges(border, c.r, c.g, c.b)
+	colourEdges(outline, 0, 0, 0, 0.9)
 	arrow:SetVertexColor(c.r, c.g, c.b)
+	if previewing then layout(nil)
+	elseif attachedTo then layout(attachedTo) end
+	updatePulse()
 end
 
--- Show the marker in the middle of the screen for a few seconds (settings preview).
-local previewing
+-- Show the marker and box in the middle of the screen for a few seconds (settings preview).
+local previewToken = 0
 function ns.Marker.Preview()
-	ns.Marker.Apply()
 	previewing = true
-	marker:ClearAllPoints()
-	marker:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
-	marker:Show()
-	pulse:Play()
+	previewToken = previewToken + 1
+	local token = previewToken
+	ns.Marker.Apply()
+	group:Show()
+	updatePulse()
 	C_Timer.After(3, function()
+		if token ~= previewToken then return end -- a newer preview is running
 		previewing = false
-		marker:ClearAllPoints()
 		attachedTo = nil
-		if ns.state.fishing then ns.Marker.Refresh() else marker:Hide(); pulse:Stop() end
+		if ns.state.fishing then ns.Marker.Refresh() else hideAll() end
 	end)
 end
 
@@ -162,26 +237,27 @@ end
 local function attach()
 	if previewing then return true end
 	if not (ns.db and ns.state.fishing) then
-		marker:Hide(); pulse:Stop(); attachedTo = nil; restoreName()
+		hideAll(); attachedTo = nil; restoreName()
 		return true
 	end
 	local plate, reason = findPlate()
 	if reason ~= lastReason then dbg(reason); lastReason = reason end
-	if not plate then marker:Hide(); attachedTo = nil; restoreName(); return false end
+	if not plate then hideAll(); attachedTo = nil; restoreName(); return false end
 	if attachedTo and attachedTo ~= plate then restoreName() end -- plates get reused
 	hideName(plate)
-	if not ns.db.bobberMarker then
-		marker:Hide(); pulse:Stop(); attachedTo = plate
+	if not (ns.db.bobberMarker or ns.db.bobberBox) then
+		hideAll(); attachedTo = plate
 		return true
 	end
-	if attachedTo ~= plate then
-		marker:ClearAllPoints()
-		local ok = pcall(marker.SetPoint, marker, "BOTTOM", plate, "TOP", 0, 4)
-		if not ok then dbg("couldn't attach to the nameplate"); marker:Hide(); return false end
+	if attachedTo ~= plate or not group:IsShown() then
+		if not layout(plate) then
+			dbg("couldn't attach to the nameplate"); hideAll()
+			return false
+		end
 		attachedTo = plate
 	end
-	marker:Show()
-	if not pulse:IsPlaying() then pulse:Play() end
+	group:Show()
+	updatePulse()
 	return true
 end
 
@@ -215,7 +291,7 @@ function ns.Marker.Refresh()
 	ns.Marker.Apply()
 	if not (ns.db and ns.db.hideBobberName) then restoreName() end
 	if ns.state.fishing and ns.db and ns.db.hideBobberName then reported = nil; startReHide() end
-	if ns.state.fishing and ns.db and (ns.db.bobberMarker or ns.db.hideBobberName) then
+	if ns.state.fishing and ns.db and (ns.db.bobberMarker or ns.db.bobberBox or ns.db.hideBobberName) then
 		lastReason = nil
 		elapsedTotal, tick = 0, 0
 		poller:Show()
